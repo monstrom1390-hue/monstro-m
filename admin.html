@@ -49,7 +49,7 @@ button.primary{background:#e40012;border-color:#e40012}
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const sb=window.supabase.createClient('https://zabxocjucrwotnrbpuno.supabase.co','sb_publishable_2DxcX27gFsXpdc6qxcuIrA_spbLR6NX');
+const sb=window.supabase.createClient('https://grizrqowcxojlcnbissy.supabase.co','sb_publishable_LGAzt1Rfy0q01OrvnG8nTA_ZPmTxUTk');
 const $=x=>document.getElementById(x);const say=x=>$('status').textContent=x;
 async function refresh(){
  const {data,error}=await sb.from('animals').select('*').order('created_at',{ascending:false});
