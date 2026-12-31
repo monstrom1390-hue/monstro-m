@@ -25,6 +25,12 @@ button.primary{background:#e40012;border-color:#e40012}
 <button id="forgot" type="button">パスワードを忘れた場合</button>
 <p class="muted">パスワードを忘れた場合は、登録メールアドレスに再設定用リンクを送ります。</p>
 </section>
+<section id="recovery" hidden>
+<h3>新しいパスワードを設定</h3>
+<label>新しいパスワード（6文字以上）</label><input id="newpass" type="password" autocomplete="new-password">
+<label>確認のためもう一度入力</label><input id="newpass2" type="password" autocomplete="new-password">
+<button class="primary" id="savepass" type="button">新しいパスワードを保存</button>
+</section>
 <section id="app" hidden>
 <form id="form">
 <input id="id" type="hidden">
@@ -67,6 +73,20 @@ $('forgot').onclick=async()=>{
  if(r.error){say('送信できませんでした：'+r.error.message);return}
  say('再設定メールを送信しました。受信箱と迷惑メールを確認してください。');
 };
+$('savepass').onclick=async()=>{
+ const p=$('newpass').value;
+ if(p.length<6){say('パスワードは6文字以上で入力してください。');return}
+ if(p!==$('newpass2').value){say('確認用パスワードが一致しません。');return}
+ say('パスワードを更新しています…');
+ const r=await sb.auth.updateUser({password:p});
+ if(r.error){say('更新できません：'+r.error.message);return}
+ $('recovery').hidden=true;$('login').hidden=false;$('password').value='';say('パスワードを変更しました。新しいパスワードでログインしてください。');
+};
+sb.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY'){
+  $('login').hidden=true;$('app').hidden=true;$('recovery').hidden=false;say('新しいパスワードを設定してください。');
+ }
+});
 $('signout').onclick=async()=>{await sb.auth.signOut();$('app').hidden=true;$('login').hidden=false;say('ログアウトしました')};
 $('reset').onclick=()=>{$('form').reset();$('id').value=''};
 $('form').onsubmit=async e=>{
