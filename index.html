@@ -3,13 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0;url=MONSTRO_M_%E8%B2%A9%E5%A3%B2%E3%82%B5%E3%82%A4%E3%83%88_%E7%88%AC%E8%99%AB%E9%A1%9E%E8%BF%BD%E5%8A%A0%E3%81%AA%E3%81%97.html">
+<meta name="theme-color" content="#090909">
 <title>MONSTRO M</title>
-<link rel="canonical" href="MONSTRO_M_%E8%B2%A9%E5%A3%B2%E3%82%B5%E3%82%A4%E3%83%88_%E7%88%AC%E8%99%AB%E9%A1%9E%E8%BF%BD%E5%8A%A0%E3%81%AA%E3%81%97.html">
+<style>
+html,body{margin:0;min-height:100%;background:#090909;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+#loading{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}
+#loading strong{color:#e40012;font-size:30px;letter-spacing:2px}
+#loading p{color:#aaa;font-size:13px}
+#loading a{color:#ff6675}
+</style>
 </head>
-<body style="margin:0;background:#090909;color:white;font-family:sans-serif;text-align:center;padding:48px 16px">
-<p>MONSTRO M</p>
-<p>販売サイトを開いています…</p>
-<p><a style="color:#f55" href="MONSTRO_M_%E8%B2%A9%E5%A3%B2%E3%82%B5%E3%82%A4%E3%83%88_%E7%88%AC%E8%99%AB%E9%A1%9E%E8%BF%BD%E5%8A%A0%E3%81%AA%E3%81%97.html">自動で開かない場合はこちら</a></p>
+<body>
+<div id="loading"><div><strong>MONSTRO M</strong><p>販売サイトを開いています…</p><p id="error"></p></div></div>
+<script>
+(async function(){
+ const page='./MONSTRO_M_%E8%B2%A9%E5%A3%B2%E3%82%B5%E3%82%A4%E3%83%88_%E7%88%AC%E8%99%AB%E9%A1%9E%E8%BF%BD%E5%8A%A0%E3%81%AA%E3%81%97.html';
+ try{
+  const response=await fetch(page,{cache:'no-store'});
+  if(!response.ok)throw new Error('販売ページを読み込めませんでした ('+response.status+')');
+  let html=await response.text();
+  const injected="<script>\n(function(){\n const loader=document.createElement('script');\n loader.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';\n loader.onload=async function(){\n  try{\n   const client=window.supabase.createClient('https://grizrqowcxojlcnbissy.supabase.co','sb_publishable_LGAzt1Rfy0q01OrvnG8nTA_ZPmTxUTk');\n   const grid=document.getElementById('animalGrid');\n   if(!grid)return;\n   const result=await client.from('animals').select('id,name_ja,name_pt,price,description_ja,description_pt,image_url,is_available,sort_order,created_at').eq('is_available',true).order('sort_order',{ascending:true}).order('created_at',{ascending:false});\n   if(result.error)throw result.error;\n   const val=v=>String(v||'').trim();\n   const typeOf=name=>/レオパ|ヒョウモン|leopard/i.test(name)?'leopard':/フトアゴ|bearded|ドラゴン/i.test(name)?'bearded':/フクロモモンガ|petauro/i.test(name)?'sugar':'other';\n   grid.replaceChildren();\n   if(!result.data||result.data.length===0){\n    const empty=document.createElement('p');empty.className='small';\n    empty.setAttribute('data-ja','現在、販売中の生体はありません。気になる生体についてはお問い合わせください。');\n    empty.setAttribute('data-pt','No momento, não há animais disponíveis. Entre em contato para consultar.');\n    empty.textContent='現在、販売中の生体はありません。気になる生体についてはお問い合わせください。';grid.appendChild(empty);\n   }else{\n    result.data.forEach(animal=>{\n     const card=document.createElement('article');card.className='card';card.dataset.type=typeOf(animal.name_ja||animal.name_pt||'');\n     const picture=document.createElement('div');picture.className='card-img'+(animal.image_url?'':' photo-placeholder');\n     if(animal.image_url){const img=document.createElement('img');img.src=animal.image_url;img.alt=val(animal.name_ja);img.loading='lazy';img.style.cssText='width:100%;height:100%;object-fit:cover';picture.appendChild(img);}\n     else{const span=document.createElement('span');span.textContent='MONSTRO M';picture.appendChild(span);}\n     const body=document.createElement('div');body.className='card-body';\n     const tag=document.createElement('span');tag.className='tag';tag.textContent='MONSTRO M';\n     const title=document.createElement('h3');title.setAttribute('data-ja',val(animal.name_ja));title.setAttribute('data-pt',val(animal.name_pt)||val(animal.name_ja));title.textContent=val(animal.name_ja);\n     const price=document.createElement('div');price.className='price';price.textContent=val(animal.price)||'ASK';\n     const desc=document.createElement('div');desc.className='note';desc.setAttribute('data-ja',val(animal.description_ja));desc.setAttribute('data-pt',val(animal.description_pt)||val(animal.description_ja));desc.textContent=val(animal.description_ja);\n     body.append(tag,title,price,desc);card.append(picture,body);grid.appendChild(card);\n    });\n   }\n   if(typeof window.setLang==='function'){const lang=document.documentElement.lang==='pt-BR'?'pt':'ja';window.setLang(lang,document.querySelector('.lang button[data-lang=\"'+lang+'\"]'));}\n  }catch(error){\n   const grid=document.getElementById('animalGrid');\n   if(grid){grid.replaceChildren();const msg=document.createElement('p');msg.className='small';msg.textContent='生体情報を読み込めませんでした。時間をおいて再度ご確認ください。';grid.appendChild(msg);}\n   console.error('MONSTRO M animals:',error);\n  }\n };\n loader.onerror=function(){console.error('Supabase library could not be loaded');};\n document.head.appendChild(loader);\n})();\n</script>";
+  const marker='</body>';
+  const pos=html.toLowerCase().lastIndexOf(marker);
+  if(pos<0)throw new Error('販売ページの形式を確認できませんでした');
+  html=html.slice(0,pos)+injected+html.slice(pos);
+  document.open();document.write(html);document.close();
+ }catch(error){
+  document.getElementById('error').textContent=error.message;
+  const link=document.createElement('a');link.href=page;link.textContent='販売サイトを直接開く';
+  document.getElementById('error').appendChild(document.createElement('br'));
+  document.getElementById('error').appendChild(link);
+ }
+})();
+</script>
 </body>
 </html>
