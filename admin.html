@@ -1,104 +1,35 @@
-<!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MONSTRO M 管理画面</title>
-<style>
-body{margin:0;background:#090909;color:#fff;font:16px -apple-system,sans-serif;padding:20px}
-main{max-width:700px;margin:auto}h1{color:#e40012}
-input,textarea{box-sizing:border-box;width:100%;padding:13px;margin:6px 0 14px;background:#171717;color:#fff;border:1px solid #555;border-radius:9px}
-button{padding:12px 16px;border:1px solid #555;border-radius:9px;background:#222;color:white;margin:4px}
-button.primary{background:#e40012;border-color:#e40012}
-.card{border-top:1px solid #444;padding:14px 0}.muted{color:#aaa;font-size:13px}
-#app[hidden],#login[hidden]{display:none}
-</style>
-</head>
-<body>
-<main>
-<h1>MONSTRO M</h1><h2>生体管理</h2>
-<p class="muted">管理者専用。ログイン後、販売個体の写真・価格・説明を追加、編集、削除できます。</p>
-<section id="login">
-<label>メールアドレス</label><input id="email" type="email" autocomplete="username" value="monstro.m1390@gmail.com">
-<label>パスワード</label><input id="password" type="password" autocomplete="current-password">
-<button class="primary" id="signin" type="button">ログイン</button>
-<button id="forgot" type="button">パスワードを忘れた場合</button>
-<p class="muted">パスワードを忘れた場合は、登録メールアドレスに再設定用リンクを送ります。</p>
-</section>
-<section id="recovery" hidden>
-<h3>新しいパスワードを設定</h3>
-<label>新しいパスワード（6文字以上）</label><input id="newpass" type="password" autocomplete="new-password">
-<label>確認のためもう一度入力</label><input id="newpass2" type="password" autocomplete="new-password">
-<button class="primary" id="savepass" type="button">新しいパスワードを保存</button>
-</section>
-<section id="app" hidden>
-<form id="form">
-<input id="id" type="hidden">
-<label>生体名（日本語）</label><input id="nameja" required>
-<label>生体名（ポルトガル語）</label><input id="namept">
-<label>価格</label><input id="price" placeholder="例：30,000円">
-<label>説明（日本語）</label><textarea id="descja" rows="3"></textarea>
-<label>説明（ポルトガル語）</label><textarea id="descpt" rows="3"></textarea>
-<label>写真</label><input id="photo" type="file" accept="image/*">
-<button class="primary" type="submit">保存・公開</button><button type="button" id="reset">新規入力</button><button type="button" id="signout">ログアウト</button>
-</form>
-<h3>登録済みの生体</h3><div id="items"></div>
-</section>
-<p id="status" class="muted" role="status"></p>
-<p><a href="./" style="color:#ff6675">販売サイトへ戻る</a></p>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const sb=window.supabase.createClient('https://grizrqowcxojlcnbissy.supabase.co','sb_publishable_LGAzt1Rfy0q01OrvnG8nTA_ZPmTxUTk');
-const $=x=>document.getElementById(x);const say=x=>$('status').textContent=x;
-async function refresh(){
- const {data,error}=await sb.from('animals').select('*').order('created_at',{ascending:false});
- if(error){say(error.message);return}
- $('items').innerHTML=(data||[]).map(a=>'<div class="card">'+(a.image_url?'<img src="'+a.image_url+'" style="width:90px;height:90px;object-fit:cover">':'')+'<b>'+safe(a.name_ja)+'</b><p class="muted">'+safe(a.price)+'</p><button data-edit="'+a.id+'">編集</button><button data-delete="'+a.id+'">削除</button></div>').join('')||'<p class="muted">登録はまだありません。</p>';
- document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.edit,data));
- document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('削除しますか？'))return;const r=await sb.from('animals').delete().eq('id',b.dataset.delete);say(r.error?.message||'削除しました');refresh()});
-}
-function safe(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function edit(id,data){const a=data.find(x=>x.id===id);$('id').value=a.id;$('nameja').value=a.name_ja||'';$('namept').value=a.name_pt||'';$('price').value=a.price||'';$('descja').value=a.description_ja||'';$('descpt').value=a.description_pt||'';window.scrollTo(0,0)}
-$('signin').onclick=async()=>{
- const r=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
- if(r.error){say('ログインできません：'+r.error.message);return}
- $('login').hidden=true;$('app').hidden=false;say('ログインしました');refresh()
-};
-$('forgot').onclick=async()=>{
- const email=$('email').value.trim();
- if(!email){say('先にメールアドレスを入力してください。');return}
- say('再設定メールを送信しています…');
- const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
- if(r.error){say('送信できませんでした：'+r.error.message);return}
- say('再設定メールを送信しました。受信箱と迷惑メールを確認してください。');
-};
-$('savepass').onclick=async()=>{
- const p=$('newpass').value;
- if(p.length<6){say('パスワードは6文字以上で入力してください。');return}
- if(p!==$('newpass2').value){say('確認用パスワードが一致しません。');return}
- say('パスワードを更新しています…');
- const r=await sb.auth.updateUser({password:p});
- if(r.error){say('更新できません：'+r.error.message);return}
- $('recovery').hidden=true;$('login').hidden=false;$('password').value='';say('パスワードを変更しました。新しいパスワードでログインしてください。');
-};
-sb.auth.onAuthStateChange((event,session)=>{
- if(event==='PASSWORD_RECOVERY'){
-  $('login').hidden=true;$('app').hidden=true;$('recovery').hidden=false;say('新しいパスワードを設定してください。');
- }
-});
-$('signout').onclick=async()=>{await sb.auth.signOut();$('app').hidden=true;$('login').hidden=false;say('ログアウトしました')};
-$('reset').onclick=()=>{$('form').reset();$('id').value=''};
-$('form').onsubmit=async e=>{
- e.preventDefault();say('保存中…');let image_url=null;const f=$('photo').files[0];
- if(f){const ext=(f.name.split('.').pop()||'jpg').replace(/[^a-z0-9]/gi,'');const path=Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;const u=await sb.storage.from('animal-photos').upload(path,f,{contentType:f.type||'image/jpeg'});if(u.error){say('写真の保存エラー：'+u.error.message);return}image_url=sb.storage.from('animal-photos').getPublicUrl(path).data.publicUrl}
- const row={name_ja:$('nameja').value.trim(),name_pt:$('namept').value.trim(),price:$('price').value.trim(),description_ja:$('descja').value.trim(),description_pt:$('descpt').value.trim(),is_available:true};
- if(image_url)row.image_url=image_url;const id=$('id').value;
- const r=id?await sb.from('animals').update(row).eq('id',id):await sb.from('animals').insert(row);
- if(r.error){say('保存エラー：'+r.error.message);return}
- $('form').reset();$('id').value='';say('保存しました');refresh()
-};
-sb.auth.getSession().then(({data})=>{if(data.session){$('login').hidden=true;$('app').hidden=false;refresh()}});
-</script>
-</body>
-</html>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#090d13"><title>MONSTRO M｜生体管理</title>
+<style>:root{color-scheme:dark;--bg:#090d13;--panel:#131b25;--line:#354457;--text:#f3f6fa;--sub:#aebaca;--red:#f22c48;--blue:#62c8ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#163653,transparent 45%),var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,'Noto Sans JP',sans-serif;line-height:1.65}main{width:min(800px,calc(100% - 32px));margin:auto;padding:24px 0 50px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:23px}h1{font-size:24px;margin:0;letter-spacing:.04em}h1 span{color:var(--red)}h2{margin:0 0 10px;font-size:24px}h3{margin:0 0 10px;font-size:19px}p{margin:0 0 16px;color:var(--sub)}a{color:var(--blue);text-decoration:none}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}.btn{padding:11px 15px;border:1px solid #4b6178;border-radius:9px;color:white;background:#243246;font-weight:750;min-height:44px}.btn.primary{background:linear-gradient(135deg,#f12d45,#ae1126);border-color:#f6576b}.btn.danger{color:#ffc1c8;border-color:#8b3444;background:#34191f}.panel{padding:22px;background:linear-gradient(135deg,#182333,#101821);border:1px solid #3b5168;border-radius:14px;box-shadow:0 12px 35px #0003;margin-bottom:18px}label{display:block;font-size:14px;font-weight:700;margin:13px 0 5px}input:not([type=checkbox]),textarea,select{width:100%;border:1px solid #43556c;border-radius:8px;padding:12px;color:white;background:#0c131d;min-height:45px}input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid #72ccff;outline-offset:2px}textarea{resize:vertical}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row .btn.primary{flex:1}.status{min-height:25px;padding:12px 14px;border:1px solid #31455a;border-radius:8px;background:#101b28;margin:14px 0 18px;color:#c9e8ff;white-space:pre-wrap;overflow-wrap:anywhere}.status.error{border-color:#a54f5e;background:#351922;color:#ffd0d5}.status:empty{display:none}.muted{font-size:13px;color:var(--sub)}.card{display:flex;gap:15px;padding:14px 0;border-top:1px solid #344255;align-items:flex-start}.card img,.preview{width:100px;height:100px;object-fit:cover;border-radius:8px;background:#0b1119;border:1px solid #35465b}.card .detail{flex:1;min-width:0}.card h3{overflow-wrap:anywhere}.card p{margin:0}.tag{font-size:12px;color:#b0f7cc;background:#15332b;padding:3px 8px;border-radius:5px;display:inline-block}.tag.off{color:#d4d8e1;background:#343b49}.availability{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid #3c5167;border-radius:8px;margin-top:16px}.availability input{width:20px;height:20px;margin:0}.availability label{margin:0}.preview{width:min(100%,240px);height:auto;aspect-ratio:4/3;margin-top:12px}.photo-note{font-size:13px;margin-top:6px}.noitems{padding:18px 4px;color:var(--sub)}[hidden]{display:none!important}@media(max-width:600px){.panel{padding:16px}.two{grid-template-columns:1fr;gap:0}header h1{font-size:20px}header a{font-size:13px}.card img{width:78px;height:78px}.row .btn{font-size:14px}} </style></head>
+<body><main><header><h1>MONSTRO <span>M</span></h1><a href="./">販売サイトを開く</a></header><section id="login" class="panel"><h2>管理者ログイン</h2><p>管理者のみ、生体情報や写真を更新できます。</p><form id="loginform"><label for="email">管理者メールアドレス</label><input id="email" type="email" autocomplete="username" value="monstro.m1390@gmail.com" readonly><label for="password">パスワード</label><input id="password" type="password" autocomplete="current-password" required><div class="row"><button type="submit" class="btn primary">ログイン</button><button type="button" id="forgot" class="btn">パスワード再設定</button></div></form><p class="muted" style="margin:14px 0 0">パスワードを忘れた場合は再設定メールを送信し、届いたリンクから設定してください。</p></section>
+<section id="recovery" class="panel" hidden><h2>新しいパスワードを設定</h2><form id="recoverform"><label for="newpass">新しいパスワード（8文字以上）</label><input id="newpass" type="password" minlength="8" autocomplete="new-password" required><label for="newpass2">確認のためもう一度入力</label><input id="newpass2" type="password" minlength="8" autocomplete="new-password" required><div class="row"><button type="submit" class="btn primary">保存</button></div></form></section>
+<section id="app" hidden><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:16px"><h2 style="margin:0">生体管理</h2><button type="button" class="btn" id="signout">ログアウト</button></div><div class="panel"><form id="form"><h3 id="formtitle">新しい生体を登録</h3><input id="id" type="hidden"><label for="nameja">生体名（日本語） *</label><input id="nameja" placeholder="例：レオパ｜ブラックナイト" required maxlength="100"><label for="namept">生体名（ポルトガル語）</label><input id="namept" placeholder="例：Lagartixa-leopardo" maxlength="100"><div class="two"><div><label for="price">価格</label><input id="price" placeholder="例：30,000円" maxlength="50"></div><div><label for="sort">表示順（小さい順）</label><input id="sort" type="number" min="0" step="1" value="0"></div></div><label for="descja">説明（日本語）</label><textarea id="descja" rows="4" placeholder="性別、モルフ、サイズなど"></textarea><label for="descpt">説明（ポルトガル語）</label><textarea id="descpt" rows="3"></textarea><label for="photo">生体写真</label><input id="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif"><img id="preview" class="preview" alt="登録写真のプレビュー" hidden><p class="photo-note">スマホから写真を選択できます。既存の写真は新しい写真を選ばなければ保持されます。</p><div class="availability"><input id="available" type="checkbox" checked><label for="available">販売サイトに掲載する</label></div><div class="row"><button class="btn primary" type="submit" id="save">保存</button><button type="button" class="btn" id="reset">入力をクリア</button></div></form></div>
+<div class="panel"><h3>登録済みの生体</h3><div id="items"></div><div class="row"><button type="button" id="refresh" class="btn">一覧を更新</button></div></div></section>
+<p id="status" class="status" role="status" aria-live="polite"></p></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const DB='https://grizrqowcxojlcnbissy.supabase.co', KEY="sb_publishable_LGAzt1Rfy0q01OrvnG8nTA_ZPmTxUTk", OWNER='monstro.m1390@gmail.com';
+const $=id=>document.getElementById(id);const say=(text,error=false)=>{$('status').textContent=text;$('status').classList.toggle('error',error);if(text)$('status').scrollIntoView({block:'nearest',behavior:'smooth'})};
+let sb,currentRows=[],editingPhoto='',previewUrl='',recovery=false,busy=false;
+function element(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function isOwner(session){return session?.user?.email?.toLowerCase()===OWNER}
+function view(which){['login','app','recovery'].forEach(id=>$(id).hidden=id!==which)}
+function setBusy(v){busy=v;document.querySelectorAll('button').forEach(b=>b.disabled=v)}
+function showImage(url){$('preview').hidden=!url;if(url)$('preview').src=url;else $('preview').removeAttribute('src')}
+function clear(){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl='';editingPhoto='';$('form').reset();$('id').value='';$('sort').value='0';$('available').checked=true;$('formtitle').textContent='新しい生体を登録';showImage('')}
+function validPhoto(url){return typeof url==='string'&&url.startsWith(DB+'/storage/v1/object/public/animal-photos/')}
+function render(){const list=$('items');list.replaceChildren();if(!currentRows.length){list.append(element('p','登録はまだありません。上のフォームから追加できます。','noitems'));return}currentRows.forEach(a=>{const card=element('div',undefined,'card');if(validPhoto(a.image_url)){const im=element('img');im.src=a.image_url;im.alt=a.name_ja;card.append(im)}const details=element('div',undefined,'detail');details.append(element('span',a.is_available?'掲載中':'非掲載','tag'+(a.is_available?'':' off')),element('h3',a.name_ja),element('p',a.price||'価格未設定','muted'));const actions=element('div',undefined,'row');const edit=element('button','編集','btn');edit.onclick=()=>editRow(a);const toggle=element('button',a.is_available?'非掲載にする':'掲載する','btn');toggle.onclick=()=>toggleRow(a);const del=element('button','削除','btn danger');del.onclick=()=>deleteRow(a);actions.append(edit,toggle,del);details.append(actions);card.append(details);list.append(card)})}
+async function refresh(){if(!sb)return;const {data,error}=await sb.from('animals').select('*').order('sort_order').order('created_at',{ascending:false});if(error){say('一覧の取得エラー：'+error.message,true);return}currentRows=data||[];render()}
+function editRow(a){clear();$('id').value=a.id;$('nameja').value=a.name_ja||'';$('namept').value=a.name_pt||'';$('price').value=a.price||'';$('descja').value=a.description_ja||'';$('descpt').value=a.description_pt||'';$('sort').value=a.sort_order||0;$('available').checked=!!a.is_available;editingPhoto=validPhoto(a.image_url)?a.image_url:'';showImage(editingPhoto);$('formtitle').textContent='生体情報を編集';$('form').scrollIntoView({behavior:'smooth',block:'start'})}
+async function toggleRow(a){if(busy)return;setBusy(true);try{const r=await sb.from('animals').update({is_available:!a.is_available}).eq('id',a.id).select('id').single();if(r.error)throw r.error;say(a.is_available?'非掲載に変更しました。':'掲載しました。');await refresh()}catch(e){say('更新エラー：'+e.message,true)}finally{setBusy(false)}}
+async function deleteRow(a){if(busy||!confirm('「'+a.name_ja+'」の登録を削除しますか？'))return;setBusy(true);try{const r=await sb.from('animals').delete().eq('id',a.id).select('id').single();if(r.error)throw r.error;if($('id').value===a.id)clear();await refresh();say('削除しました。')}catch(e){say('削除エラー：'+e.message,true)}finally{setBusy(false)}}
+$('photo').onchange=()=>{if(previewUrl)URL.revokeObjectURL(previewUrl);const f=$('photo').files[0];previewUrl=f?URL.createObjectURL(f):'';showImage(previewUrl||editingPhoto)};
+$('reset').onclick=clear;$('refresh').onclick=refresh;
+$('loginform').onsubmit=async e=>{e.preventDefault();if(!sb||busy)return;setBusy(true);say('ログインしています…');try{const r=await sb.auth.signInWithPassword({email:OWNER,password:$('password').value});if(r.error)throw r.error;if(!isOwner(r.data.session))throw new Error('管理者のみログインできます。');$('password').value='';view('app');await refresh();say('ログインしました。')}catch(err){say('ログインできません：'+err.message,true)}finally{setBusy(false)}};
+$('forgot').onclick=async()=>{if(!sb||busy)return;setBusy(true);try{const r=await sb.auth.resetPasswordForEmail(OWNER,{redirectTo:location.origin+location.pathname});if(r.error)throw r.error;say('再設定メールを送信しました。メールの受信箱と迷惑メールを確認してください。')}catch(e){say('再設定メールを送信できません：'+e.message,true)}finally{setBusy(false)}};
+$('recoverform').onsubmit=async e=>{e.preventDefault();if(!sb||busy)return;const p=$('newpass').value;if(p.length<8||p!==$('newpass2').value){say('パスワードは8文字以上で、確認欄と一致させてください。',true);return}setBusy(true);try{const r=await sb.auth.updateUser({password:p});if(r.error)throw r.error;await sb.auth.signOut();recovery=false;history.replaceState(null,'',location.pathname);$('newpass').value=$('newpass2').value='';view('login');say('パスワードを変更しました。新しいパスワードでログインしてください。')}catch(e){say('設定できません：'+e.message,true)}finally{setBusy(false)}};
+$('signout').onclick=async()=>{if(!sb)return;await sb.auth.signOut();currentRows=[];clear();view('login');say('ログアウトしました。')};
+$('form').onsubmit=async e=>{e.preventDefault();if(!sb||busy)return;setBusy(true);say('保存中…');let uploaded='';try{const session=(await sb.auth.getSession()).data.session;if(!isOwner(session))throw new Error('ログインし直してください。');const row={name_ja:$('nameja').value.trim(),name_pt:$('namept').value.trim(),price:$('price').value.trim(),description_ja:$('descja').value.trim(),description_pt:$('descpt').value.trim(),sort_order:Math.max(0,parseInt($('sort').value,10)||0),is_available:$('available').checked};if(!row.name_ja)throw new Error('生体名を入力してください。');const f=$('photo').files[0];if(f){if(f.size>10*1024*1024)throw new Error('写真は10MB以下にしてください。');const allowed=['image/jpeg','image/png','image/webp','image/heic','image/heif'];if(f.type&&!allowed.includes(f.type))throw new Error('JPEG、PNG、WebP、HEICの写真を選択してください。');const ext=(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6)||'jpg';uploaded=Date.now()+'-'+crypto.randomUUID()+'.'+ext;const u=await sb.storage.from('animal-photos').upload(uploaded,f,{contentType:f.type||'image/jpeg'});if(u.error){uploaded='';throw u.error}row.image_url=sb.storage.from('animal-photos').getPublicUrl(uploaded).data.publicUrl}const id=$('id').value;const request=id?sb.from('animals').update(row).eq('id',id):sb.from('animals').insert(row);const result=await request.select('id').single();if(result.error)throw result.error;uploaded='';clear();await refresh();say(row.is_available?'保存し、販売サイトに掲載しました。':'非掲載で保存しました。')}catch(err){if(uploaded)try{await sb.storage.from('animal-photos').remove([uploaded])}catch{}say('保存できません：'+err.message,true)}finally{setBusy(false)}};
+if(!window.supabase){say('接続用ライブラリを読み込めませんでした。ページを再読み込みしてください。',true)}else{sb=window.supabase.createClient(DB,KEY);
+recovery=new URLSearchParams(location.hash.slice(1)).get('type')==='recovery';
+sb.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){recovery=true;if(isOwner(session)){view('recovery');say('新しいパスワードを設定してください。')}else{view('login');say('管理者アカウントで再設定してください。',true)}}else if(event==='SIGNED_OUT'){recovery=false;view('login')}});
+sb.auth.getSession().then(({data,error})=>{if(error){say('セッション確認エラー：'+error.message,true);return}if(isOwner(data.session)){if(recovery)view('recovery');else{view('app');refresh()}}else if(data.session){sb.auth.signOut();say('管理者アカウントでログインしてください。',true)}})}
+</script></body></html>
