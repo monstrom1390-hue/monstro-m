@@ -1,0 +1,6 @@
+alter table public.master_records drop constraint master_records_kind_check, add constraint master_records_kind_check check(kind in ('finance','breeding','care','document','customer','pedigree','calendar','album','inventory','receipt','certificate','appointment'));
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values ('master-private','master-private',false,3145728,array['image/jpeg']);
+create policy "MASTER private photos owner read" on storage.objects for select to authenticated using (bucket_id='master-private' and (select auth.uid())='350046be-6c24-4a2e-af7c-4d5291cf1281'::uuid);
+create policy "MASTER private photos owner upload" on storage.objects for insert to authenticated with check (bucket_id='master-private' and (select auth.uid())='350046be-6c24-4a2e-af7c-4d5291cf1281'::uuid);
+create policy "MASTER private photos owner delete" on storage.objects for delete to authenticated using (bucket_id='master-private' and (select auth.uid())='350046be-6c24-4a2e-af7c-4d5291cf1281'::uuid);
+notify pgrst,'reload schema';
