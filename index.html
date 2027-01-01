@@ -345,6 +345,12 @@ header .logo:focus-visible{outline:2px solid #7ed8ff;outline-offset:4px;border-r
 </style>
 <meta name="monstro-build" content="2027-01-01-premium-live">
 <style>[hidden]{display:none!important}.contact-number,.contact-arrow{display:none!important}.contact-card{padding:15px!important}.grid .inventory-empty{grid-column:1/-1;padding:24px;background:#101925;border:1px solid #344562;border-radius:12px;line-height:1.8}.animal-photo{width:100%;aspect-ratio:1;object-fit:cover;display:block}.card-body .note{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.card-body .btn{margin-top:12px;font-size:14px;padding:10px}.price{overflow-wrap:anywhere}.filter{min-height:44px}.section-title .small{font-size:14px}.hero .cta{gap:10px}html{scroll-padding-top:76px}</style>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="MONSTRO M">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style id="pwa-safe-area">@media (display-mode: standalone){body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}header{top:env(safe-area-inset-top,0px)}}</style>
 </head>
 <body>
 <header>
@@ -498,5 +504,5 @@ async function load(){status='loading';render();try{const query='?select=name_ja
 try{lang=localStorage.getItem('monstro-m-language')||'ja'}catch{}setLang(lang);load();
 
 </script>
-</body>
+<script id="pwa-register">if('serviceWorker' in navigator && window.isSecureContext){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{})})}</script></body>
 </html>
