@@ -1,0 +1,1 @@
+alter table public.master_records drop constraint master_records_kind_check, add constraint master_records_kind_check check(kind in ('finance','breeding','care','document','customer','pedigree','calendar')); notify pgrst,'reload schema';
